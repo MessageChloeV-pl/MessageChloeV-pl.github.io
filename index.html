@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>iPhone Chat Prank</title>
+<style>
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: #f0f0f0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+.iphone {
+  width: 360px;
+  height: 640px;
+  background: #fff;
+  border-radius: 40px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+.top-bar {
+  height: 60px;
+  background: #f8f8f8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 15px;
+  border-bottom: 1px solid #ccc;
+}
+.top-bar .name { font-weight: bold; font-size: 18px; }
+.top-bar .icons span { font-size: 20px; }
+.chat-window {
+  flex: 1;
+  padding: 10px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.message {
+  max-width: 70%;
+  padding: 10px 15px;
+  border-radius: 20px;
+  position: relative;
+  word-wrap: break-word;
+}
+.user { background: #dcf8c6; align-self: flex-end; }
+.chloe { background: #fff; border: 1px solid #ccc; align-self: flex-start; }
+.status { font-size: 10px; margin-top: 2px; color: gray; }
+.input-area { display: flex; padding: 10px; border-top: 1px solid #ccc; }
+.input-area input {
+  flex: 1; padding: 10px 15px; border-radius: 20px; border: 1px solid #ccc; outline: none;
+}
+.input-area button {
+  margin-left: 10px; padding: 10px 15px; border: none; background: #007aff;
+  color: white; border-radius: 20px; cursor: pointer;
+}
+/* typing animation */
+.typing {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 15px;
+  border-radius: 20px;
+  background: #fff;
+  border: 1px solid #ccc;
+  max-width: 40%;
+}
+.dot {
+  width: 6px;
+  height: 6px;
+  background: gray;
+  border-radius: 50%;
+  animation: jump 1s infinite;
+}
+.dot:nth-child(2) { animation-delay: 0.2s; }
+.dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes jump {
+  0%, 80%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-5px); }
+}
+/* call overlay */
+.call-overlay {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(0,0,0,0.6); display: flex; justify-content: center; align-items: center;
+  flex-direction: column; color: white; font-size: 20px; display: none;
+}
+.call-overlay.shake {
+  animation: shake 0.5s infinite;
+}
+.call-buttons { margin-top: 20px; display: flex; gap: 30px; }
+.call-buttons button {
+  padding: 15px 25px; border: none; border-radius: 50%; font-size: 16px;
+  cursor: pointer;
+}
+.answer { background: green; color: white; }
+.decline { background: red; color: white; }
+/* prank screen */
+.prank-screen {
+  position: absolute; top:0; left:0; width:100%; height:100%;
+  display: none; justify-content:center; align-items:center; font-size:28px; font-weight:bold;
+}
+/* shake animation */
+@keyframes shake {
+  0% { transform: translate(1px, 1px) rotate(0deg); }
+  10% { transform: translate(-1px, -2px) rotate(-1deg); }
+  20% { transform: translate(-3px, 0px) rotate(1deg); }
+  30% { transform: translate(3px, 2px) rotate(0deg); }
+  40% { transform: translate(1px, -1px) rotate(1deg); }
+  50% { transform: translate(-1px, 2px) rotate(-1deg); }
+  60% { transform: translate(-3px, 1px) rotate(0deg); }
+  70% { transform: translate(3px, 1px) rotate(-1deg); }
+  80% { transform: translate(-1px, -1px) rotate(1deg); }
+  90% { transform: translate(1px, 2px) rotate(0deg); }
+  100% { transform: translate(1px, -2px) rotate(-1deg); }
+}
+</style>
+</head>
+<body>
+<div class="iphone">
+  <div class="top-bar">
+    <div class="name">Chloe🪴🥹😍</div>
+    <div class="icons"><span>📞</span></div>
+  </div>
+  <div class="chat-window" id="chat-window"></div>
+  <div class="input-area">
+    <input type="text" id="message-input" placeholder="Say something about Me">
+    <button id="send-btn">Send</button>
+  </div>
+  <div class="call-overlay" id="call-overlay">
+    <div>Incoming Call...</div>
+    <div class="call-buttons">
+      <button class="answer" id="answer-btn">Answer</button>
+      <button class="decline" id="decline-btn">Decline</button>
+    </div>
+  </div>
+  <div class="prank-screen" id="prank-screen">It's a prank!</div>
+  <!-- Embedded offline ringtone -->
+  <audio id="ringtone" loop>
+    <source src="data:audio/ogg;base64,T2dnUwACAAAAAAAAAAD9eO8XAAAAANi0f/5AAAAAAADJkX/9UAAAAAAA/3//wAAAAAA" type="audio/ogg">
+  </audio>
+</div>
+
+<script>
+const chatWindow = document.getElementById('chat-window');
+const messageInput = document.getElementById('message-input');
+const sendBtn = document.getElementById('send-btn');
+const callOverlay = document.getElementById('call-overlay');
+const answerBtn = document.getElementById('answer-btn');
+const declineBtn = document.getElementById('decline-btn');
+const prankScreen = document.getElementById('prank-screen');
+const ringtone = document.getElementById('ringtone');
+
+const userMessage = "Dugay na kaayu tikang crush pero gina tago lang nako kay kabalo ko na nakay laing gusto";
+const chloeReplies = [
+  "Mao ba pwedi raman nato suwayan jud try lang naten if it doesn't work atleast we try",
+  "Ano?",
+  "Will you be my gf?"
+];
+
+function addMessage(text, sender) {
+  const msg = document.createElement('div');
+  msg.classList.add('message', sender);
+  msg.innerText = text;
+  const status = document.createElement('div');
+  status.classList.add('status');
+  status.innerText = "Delivered • Seen";
+  msg.appendChild(status);
+  chatWindow.appendChild(msg);
+  chatWindow.scrollTop = chatWindow.scrollHeight;
+}
+
+function addTyping(callback) {
+  const typing = document.createElement('div');
+  typing.classList.add('typing');
+  typing.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>';
+  chatWindow.appendChild(typing);
+  chatWindow.scrollTop = chatWindow.scrollHeight;
+  setTimeout(() => {
+    chatWindow.removeChild(typing);
+    callback();
+  }, 1900);
+}
+
+function sendUserMessage() {
+  if(messageInput.value.trim() === "") return;
+  addMessage(userMessage, 'user');
+  messageInput.value = "";
+  handleChloeReply(0);
+}
+
+function handleChloeReply(index) {
+  if(index >= chloeReplies.length) {
+    // After last message, send "I will call" then start call
+    setTimeout(() => {
+      addMessage("I will call", 'chloe');
+      setTimeout(showCallOverlay, 1600);
+    }, 1400);
+    return;
+  }
+  addTyping(() => {
+    addMessage(chloeReplies[index], 'chloe');
+    handleChloeReply(index + 1);
+  });
+}
+
+function showCallOverlay() {
+  callOverlay.style.display = 'flex';
+  callOverlay.classList.add('shake');
+  ringtone.play();
+}
+
+function handleAnswer() {
+  callOverlay.style.display = 'none';
+  ringtone.pause();
+  ringtone.currentTime = 0;
+  prankScreen.style.display = 'flex';
+}
+
+function handleDecline() {
+  callOverlay.style.display = 'none';
+  callOverlay.classList.remove('shake');
+  ringtone.pause();
+  ringtone.currentTime = 0;
+  addMessage("Come on Answer my call babe", 'chloe');
+  setTimeout(showCallOverlay, 1000);
+}
+
+sendBtn.addEventListener('click', sendUserMessage);
+messageInput.addEventListener('keypress', e => { if(e.key==='Enter') sendUserMessage(); });
+answerBtn.addEventListener('click', handleAnswer);
+declineBtn.addEventListener('click', handleDecline);
+</script>
+</body>
+</html>
